@@ -1,0 +1,11 @@
+{
+  "name": "Scanner Suisse",
+  "short_name": "Scanner CH",
+  "description": "Scanner et classer les tickets avec estimation de TVA suisse.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#c92332",
+  "icons": []
+}
