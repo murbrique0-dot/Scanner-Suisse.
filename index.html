@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#c92332"><meta name="description" content="Scanner Suisse — classement simple des tickets et calcul de TVA suisse.">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>Scanner Suisse</title>
+<style>
+:root{--red:#c92332;--ink:#17202b;--muted:#697586;--line:#e4e8ee;--bg:#f4f6f9;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--ink);color:white;padding:22px max(18px,calc((100% - 980px)/2));border-bottom:5px solid var(--red)}
+.brand{display:flex;align-items:center;gap:12px}.flag{width:42px;height:42px;background:var(--red);color:white;display:grid;place-items:center;font-size:28px;font-weight:800;border-radius:9px}.brand h1{font-size:23px;margin:0}.brand p{margin:2px 0 0;color:#cbd2dc;font-size:13px}
+main{max-width:980px;margin:24px auto;padding:0 16px 50px}.intro{margin-bottom:20px}.intro h2{margin:0 0 4px;font-size:24px}.intro p{margin:0;color:var(--muted)}
+.tabs{display:flex;gap:8px;margin:18px 0;flex-wrap:wrap}.tab{border:1px solid var(--line);background:white;padding:10px 15px;border-radius:10px;font-weight:650;color:var(--ink);cursor:pointer}.tab.active{background:var(--red);color:white;border-color:var(--red)}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 4px 18px #17202b08}.panel h3{margin:0 0 14px;font-size:18px}.upload{border:2px dashed #cbd2dc;border-radius:14px;padding:22px;text-align:center;background:#fafbfc}.upload strong{display:block;font-size:17px}.upload p{color:var(--muted);margin:5px 0 13px;font-size:14px}
+button,.btn{border:0;border-radius:10px;background:var(--red);color:white;font-weight:700;padding:11px 16px;cursor:pointer;font-size:14px}button.secondary{background:#edf0f4;color:var(--ink)}button:disabled{opacity:.55;cursor:wait}
+#preview{display:none;max-width:100%;max-height:300px;object-fit:contain;margin:15px auto 0;border-radius:10px}
+.status{font-size:13px;color:var(--muted);margin-top:10px;min-height:20px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:5px}.field input,.field select{width:100%;padding:11px;border:1px solid #d6dce4;border-radius:9px;font:inherit;background:white;color:var(--ink)}
+.field.full{grid-column:1/-1}.hint{font-size:12px;color:var(--muted);margin-top:4px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:15px}.stat{background:#f5f7fa;border-radius:10px;padding:12px}.stat span{display:block;color:var(--muted);font-size:12px}.stat b{font-size:18px}
+.receipt{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.receipt:last-child{border:0}.receipt small{display:block;color:var(--muted)}.empty{color:var(--muted);text-align:center;padding:20px}
+.notice{font-size:12px;color:var(--muted);margin-top:14px}.hidden{display:none!important}
+@media(max-width:600px){main{margin-top:18px}.panel{padding:16px}.grid{grid-template-columns:1fr}.summary{grid-template-columns:1fr}.brand h1{font-size:21px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="flag">+</div><div><h1>Scanner Suisse</h1><p>Tickets, dépenses et TVA — simplement</p></div></div></header>
+<main>
+<section class="intro"><h2>Mon espace de tickets</h2><p>Importe une photo, vérifie les informations détectées et enregistre ton ticket.</p></section>
+<nav class="tabs"><button class="tab active" data-tab="scan">Scanner un ticket</button><button class="tab" data-tab="list">Mes tickets</button></nav>
+<section id="scan">
+<div class="panel"><h3>1. Ajouter une photo</h3><div class="upload"><strong>Choisir une photo de ticket</strong><p>Prends une photo ou sélectionne une image depuis ta galerie.</p><input id="photo" type="file" accept="image/*" capture="environment"><img id="preview" alt="Aperçu du ticket"><div class="actions" style="justify-content:center"><button id="read" disabled>Lire le ticket</button></div><div class="status" id="ocrStatus" aria-live="polite"></div></div></div>
+<div class="panel"><h3>2. Vérifier les informations</h3><div class="grid">
+<div class="field"><label for="store">Magasin</label><input id="store" placeholder="Ex. Migros"></div>
+<div class="field"><label for="date">Date</label><input id="date" type="date"></div>
+<div class="field"><label for="total">Total payé (CHF)</label><input id="total" type="number" min="0" step=".01" placeholder="0.00"></div>
+<div class="field"><label for="vatMode">Prix</label><select id="vatMode"><option value="included">TVA incluse</option><option value="excluded">TVA non incluse</option><option value="exempt">Sans TVA / exonéré</option></select></div>
+<div class="field"><label for="rate">Taux de TVA</label><select id="rate"><option value="8.1">8,1 % — taux normal</option><option value="2.6">2,6 % — taux réduit</option><option value="3.8">3,8 % — hébergement</option><option value="0">0 % — aucun</option></select></div>
+<div class="field"><label for="category">Catégorie</label><select id="category"><option>Autre</option><option>Alimentation</option><option>Transport</option><option>Matériel</option><option>Restaurant</option><option>Services</option></select></div>
+</div>
+<div class="summary"><div class="stat"><span>Montant TVA estimé</span><b id="vatAmount">CHF 0.00</b></div><div class="stat"><span>Montant hors TVA</span><b id="netAmount">CHF 0.00</b></div><div class="stat"><span>Total</span><b id="grossAmount">CHF 0.00</b></div></div>
+<div class="actions"><button id="save">Enregistrer le ticket</button><button class="secondary" id="clear">Effacer</button></div>
+<p class="notice">La lecture automatique utilise un OCR dans ton navigateur. Elle peut se tromper : vérifie toujours le magasin, la date et les montants avant d'enregistrer. Les tickets sont conservés sur cet appareil.</p>
+</div>
+</section>
+<section id="list" class="hidden"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Mes tickets enregistrés</h3><button class="secondary" id="export">Exporter CSV</button></div><div id="receipts"><div class="empty">Aucun ticket enregistré pour le moment.</div></div></div></section>
+<footer class="notice">Prototype gratuit — aucune donnée n'est envoyée à un serveur. Le paiement d'un éventuel abonnement n'est pas activé.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);let imageFile=null;
+const money=n=>'CHF '+(Number(n)||0).toFixed(2);
+function calc(){let total=Number($('total').value)||0,rate=$('vatMode').value==='exempt'?0:Number($('rate').value)||0,vat=0,net=total,gross=total;if($('vatMode').value==='included'&&rate){net=total/(1+rate/100);vat=total-net}else if($('vatMode').value==='excluded'&&rate){vat=total*rate/100;gross=total+vat} $('vatAmount').textContent=money(vat);$('netAmount').textContent=money(net);$('grossAmount').textContent=money(gross)}
+['total','rate','vatMode'].forEach(id=>$(id).addEventListener('input',calc));
+$('photo').addEventListener('change',e=>{imageFile=e.target.files[0]||null;$('read').disabled=!imageFile;if(imageFile){$('preview').src=URL.createObjectURL(imageFile);$('preview').style.display='block';$('ocrStatus').textContent='Photo prête. Appuie sur « Lire le ticket ».'}});
+function parseReceipt(text){const lines=text.split(/\n/).map(x=>x.trim()).filter(Boolean);const storeWords=['migros','coop','aldi','lidl','denner','manor','k kiosk','avec','aldi suisse','spar',' ikea','jumbo'];let store=lines.find(l=>storeWords.some(w=>l.toLowerCase().includes(w)));if(store)$('store').value=store.slice(0,60);
+let d=text.match(/\b(\d{1,2})[./-](\d{1,2})[./-](20\d{2}|\d{2})\b/);if(d){let y=d[3].length===2?'20'+d[3]:d[3];$('date').value=y+'-'+d[2].padStart(2,'0')+'-'+d[1].padStart(2,'0')}
+let candidates=[];for(const line of lines){if(/total|à payer|betrag|summe|montant/i.test(line)){let m=line.match(/(?:CHF|Fr\.?|SFr)?\s*(\d{1,5}[.,]\d{2})/i);if(m)candidates.push(Number(m[1].replace(',','.')))}}
+if(!candidates.length){let all=[...text.matchAll(/(?:CHF|Fr\.?|SFr)?\s*(\d{1,5}[.,]\d{2})/gi)].map(m=>Number(m[1].replace(',','.'))).filter(n=>n>0);if(all.length)candidates.push(Math.max(...all))}
+if(candidates.length)$('total').value=candidates[candidates.length-1].toFixed(2);
+let r=text.match(/(?:TVA|MWST|VAT)\s*(?:\(|:)?\s*(8[.,]1|2[.,]6|3[.,]8)\s*%?/i);if(r)$('rate').value=r[1].replace(',','.');if(/exon[eé]r[eé]|sans tva|hors champ/i.test(text))$('vatMode').value='exempt';calc()}
+$('read').addEventListener('click',async()=>{if(!imageFile||!window.Tesseract)return;$('read').disabled=true;$('ocrStatus').textContent='Lecture en cours… cela peut prendre un moment.';try{const result=await Tesseract.recognize(imageFile,'fra+eng',{logger:m=>{if(m.status==='recognizing text')$('ocrStatus').textContent='Lecture du ticket : '+Math.round(m.progress*100)+' %'}});parseReceipt(result.data.text);$('ocrStatus').textContent='Lecture terminée. Vérifie les champs avant l’enregistrement.'}catch(e){$('ocrStatus').textContent='Impossible de lire cette image. Essaie une photo plus nette.'}finally{$('read').disabled=false}});
+function getReceipts(){try{return JSON.parse(localStorage.getItem('scannerSuisseReceipts')||'[]')}catch{return []}}
+function render(){const list=getReceipts();$('receipts').innerHTML='';if(!list.length){$('receipts').innerHTML='<div class="empty">Aucun ticket enregistré pour le moment.</div>';return}list.slice().reverse().forEach(x=>{const el=document.createElement('div');el.className='receipt';const left=document.createElement('div'),right=document.createElement('div');const name=document.createElement('strong');name.textContent=x.store||'Ticket sans nom';const sub=document.createElement('small');sub.textContent=(x.date||'Date non indiquée')+' · '+x.category+' · TVA '+x.rate+' %';left.append(name,sub);right.innerHTML='<strong>'+money(x.total)+'</strong>';el.append(left,right);$('receipts').append(el)})}
+$('save').addEventListener('click',()=>{const total=Number($('total').value);if(!Number.isFinite(total)||total<=0){alert('Ajoute un montant valide avant de sauvegarder.');return}const item={store:$('store').value.trim(),date:$('date').value,total,vatMode:$('vatMode').value,rate:$('vatMode').value==='exempt'?0:Number($('rate').value),category:$('category').value,createdAt:new Date().toISOString()};const all=getReceipts();all.push(item);localStorage.setItem('scannerSuisseReceipts',JSON.stringify(all));render();alert('Ticket enregistré sur cet appareil.');});
+$('clear').addEventListener('click',()=>{['store','date','total'].forEach(id=>$(id).value='');$('vatMode').value='included';$('rate').value='8.1';$('category').value='Autre';$('photo').value='';$('preview').style.display='none';imageFile=null;$('read').disabled=true;$('ocrStatus').textContent='';calc()});
+$('export').addEventListener('click',()=>{const rows=[['Magasin','Date','Total CHF','Mode TVA','Taux TVA','Catégorie'],...getReceipts().map(x=>[x.store,x.date,x.total,x.vatMode,x.rate,x.category])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='scanner-suisse-tickets.csv';a.click();URL.revokeObjectURL(a.href)});
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));$('scan').classList.toggle('hidden',b.dataset.tab!=='scan');$('list').classList.toggle('hidden',b.dataset.tab!=='list');if(b.dataset.tab==='list')render()}));
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));calc();
+</script>
+</body></html>
